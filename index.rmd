@@ -1,35 +1,49 @@
 ---
-title: 'Analysis snapshot: predicting Chytrid infection in Wet Tropics'' amphibians'
-author: 'Gemma Monique Freeman, SI: 49479557'
+title: 'Analysis snapshot: Visible chytrid signs in Wet Tropics amphibians'
+subtitle: 'Management recommendations for Queensland Parks and Wildlife'
+author: 'Gemma Monique Freeman, SID: 49479557'
 date: "`r Sys.Date()`"
 output:
   html_document:
     theme: flatly
     toc: true
     toc_float: true
-    code_folding: hide
     df_print: paged
     self_contained: true
   pdf_document:
     toc: true
 lang: "en-AU"
-course: CONS7008 Sampling Design & Analysis in Conservation Science
-sid: '49479557'
-assignment: Scientific webpage to inform National Park management
-purpose: "Document the analysis workflow behind an R Markdown science communications
-  webpage in a standalone, reproducible document, from raw data to model evaluation
-  and final figures. This analysis examines previously collected data from Queensland
-  Parks and Wildlife Service (QPWS) on amphibians with visible signs of chytrid fungus
-  in three species during summer 2023/24 in Queensland's Wet Tropics Bioregion. It
-  aims to provide clear, evidence-based management recommendations to QPWS on managing
-  chytrid in the national parks of the Wet Tropics."
-caveat: "Observations of chytrid infection signs are not laboratory-confirmed."
-subtitle: Monitoring and mitigation recommendations for Queensland National Parks
-  and Wildlife managers
 ---
 
-```{r analysis, echo=TRUE, results='hide', fig.show='hide', message=FALSE, warning=FALSE} 
+<style>
 
+/* Headings and captions */
+.main-container h2 { color: #20382b; border-bottom: 3px solid #35b779; padding-bottom: 0.25rem; margin-top: 2.5rem; }
+.main-container h3 { color: #1a7248; }
+.main-container h4 { color: #444444; }
+p.caption, figcaption { color: #555555; font-size: 0.9em; line-height: 1.5; }
+img { max-width: 100%; height: auto; }
+
+/* Species gallery */
+.frog-gallery { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+.frog-gallery figure { margin: 0; flex: 1 1 220px; max-width: 300px; }
+.frog-gallery img { width: 100%; aspect-ratio: 1/1; object-fit: cover; object-position: 60% 40%; border-radius: 6px; }
+
+/* Tables: every table gets the same look */
+.main-container table { width: 100%; border-collapse: collapse; margin: 1.2rem 0 1.8rem; font-size: 0.92em; line-height: 1.5; }
+.main-container table caption { caption-side: top; text-align: left; color: #333; padding-bottom: 0.7rem; }
+.main-container table th { background-color: #edf3ef; color: #20382b; text-align: left; border-bottom: 2px solid #789482; }
+.main-container table th, .main-container table td { padding: 0.75rem; vertical-align: top; }
+.main-container table td { border-bottom: 1px solid #dce3de; }
+.main-container table tbody tr:nth-child(even) { background-color: #f7f9f7; }
+
+/* Accordion */
+details { margin: 0.6rem 0; }
+summary { cursor: pointer; padding: 0.3rem 0; }
+
+</style>
+
+```{r analysis, echo=FALSE, results='hide', fig.show='hide', message=FALSE, warning=FALSE} 
 # ==============================================================================
 # Course:       [CONS7008] Sampling Design & Analysis in Conservation Science
 # Assignment:   Scientific webpage to inform National Park management
@@ -187,18 +201,18 @@ stopifnot(
 # Descriptive representation of the response variable.
 # Model will use WITH- (infected) and WITHOUT- (uninfected) signs together.
 # Adapted from 'Practical 8.2 An example with proportion data'
-# infected = individuals examined WITH Amphibians with visible chytrid signs (not laboratory-confirmed).
+# infected = individuals with visible chytrid signs (not laboratory-confirmed).
 merged_chytrid_data$infected_prop <-
   merged_chytrid_data$n_infected /
   merged_chytrid_data$n_frogs_sampled
 
-# 3.1.3 Calculate the observed % WITH Amphibians with visible chytrid signs --------------------
+# 3.1.3 Calculate the observed % WITH individuals with visible chytrid signs --------------------
 # For descriptive figures only, not model responses.
 merged_chytrid_data$infection_percent <-
   merged_chytrid_data$infected_prop * 100
 
-# 3.1.4 Calculate the number WITHOUT Amphibians with visible chytrid signs --------------------
-# uninfected = individuals examined WITHOUT Amphibians with visible chytrid signs (not lab-confirmed).
+# 3.1.4 Calculate the number WITHOUT individuals with visible chytrid signs --------------------
+# uninfected = individuals examined WITHOUT individuals with visible chytrid signs (not lab-confirmed).
 merged_chytrid_data$n_uninfected <-
   merged_chytrid_data$n_frogs_sampled -
   merged_chytrid_data$n_infected
@@ -310,11 +324,11 @@ with(
 # 4.1 Decision tree preparation --------------------------- 
 
 # DT1 response:
-# counts with and without Amphibians with visible chytrid signs -> cbind(n_infected, n_uninfected)
+# counts with and without individuals with visible chytrid signs -> cbind(n_infected, n_uninfected)
 
 # DT2 predictors:
 # species (categorical); 
-# VPD, visitation, track density, Population density (continuous)
+# VPD, visitation, track density, focal-species density (continuous)
 
 # DT3 structure:
 # 225 records in 75 creeks in 15 parks
@@ -443,9 +457,9 @@ with(
 ## ------------------------------------------------------------
 
 # Analysis foundation questions:
-# Q1. Does the probability of showing Amphibians with visible signs of chytrid differ among the three sampled species under comparable modelled conditions?
-# Q2. Does the association between VPD and the probability of showing Amphibians with visible signs of chytrid differ among species?
-# Q3. Does the association between annual park visitation and the probability of showing Amphibians with visible signs of chytrid differ among species?
+# Q1. Does the probability of showing individuals with visible chytrid signs differ among the three sampled species under comparable modelled conditions?
+# Q2. Does the association between VPD and the probability of showing visible chytrid signs differ among species?
+# Q3. Does the association between annual park visitation and the probability of visible chytrid signs differ among species?
 
 # Response: n_infected (Amphibians with visible chytrid signs) out of n_frogs_sampled; 
 # modelled as cbind(n_infected, n_uninfected).
@@ -662,6 +676,14 @@ M6_vpd_species <- update(
   M5_bb_glmTMB_structure,
   . ~ . + VPD:species)
 
+# Residual diagnostics (DHARMa)
+res_M6_vpd_species <- DHARMa::simulateResiduals(
+  M6_vpd_species, 
+  n = 1000, 
+  seed = 123)
+
+plot(res_M6_vpd_species, quantreg = FALSE)
+
 
 # 7.2 Allow the visitation slope to differ among species -----------------------
 # Two-way interactions: visitation-by-species
@@ -669,6 +691,14 @@ M7_visit_species <- update(
   M5_bb_glmTMB_structure,
   . ~ . + visit_rate_1000_per_yr:species)
 
+
+# Residual diagnostics (DHARMa)
+res_M7_visit_species <- DHARMa::simulateResiduals(
+  M7_visit_species, 
+  n = 1000, 
+  seed = 123)
+
+plot(res_M7_visit_species, quantreg = FALSE)
 
 # 7.3 Allow both focal slopes to differ among species --------------------------
 # VPD-by-species and visitation-by-species.
@@ -840,7 +870,7 @@ print(summary(
 # 10.1 Prediction values (covariates held constant)
 final_data <- model.frame(M8_vpd_visit_species)
 
-# covariates
+# covariates (continuous independent variables or predictors)
 prediction_values <- c(
   VPD = mean(final_data$VPD),
   visit_rate_1000_per_yr =
@@ -850,7 +880,7 @@ prediction_values <- c(
 )   
 
 prediction_table <- data.frame(
-  Variable = c("VPD", "Visitation (per 1,000 visitors/yr)", "Track density", "Population density"),
+  Variable = c("VPD", "Visitation (per 1,000 visitors/yr)", "Track density", "Focal-species density"),
   Value = round(unname(prediction_values), 3),
   Units = c("kPa", "thousand visitors/year", "km/km²", "individuals/100 m"),
   Held_constant_in = c("Visitation figure", "VPD figure", "Both figures", "Both figures")
@@ -952,8 +982,8 @@ stopifnot(nrow(park_species_signs) == 45)   # 15 parks x 3 species``
 
 # -----------------------------------------------------------------
 
-# 11.1 BOXPLOT OF OBSERVED SIGNS BY SPECIES
-# Q1. Does the probability of showing visible signs of 4333Bd differ among the three sampled species under comparable modelled conditions?
+# 11.1 BOXPLOT OF VISIBLE CHYTRID SIGNS BY SPECIES
+# Q1. Does the probability of showing visible chytrid signs differ among the three sampled species under comparable modelled conditions?
   
 # Working caption:
 # Observed percentages of sampled amphibians with visible chytrid
@@ -1075,22 +1105,22 @@ pred_visit_df <- as.data.frame(pred_visit_smooth) %>% mutate(
 # 11.3.2 Create VPD plot
 p_vpd_pred <- ggplot() +
   
-  # faint points: every species-creek sample
+  # faint points: every species-creek sample --> raw samples
   geom_point(data = merged_chytrid_data,
              aes(x = VPD, y = infection_percent, colour = species),
              alpha = 0.25, size = 1.4) +
   
-  # shaded band: 95% confidence interval of the mean
+  # shaded band: 95% confidence interval of the mean --> prediction
   geom_ribbon(data = pred_vpd_df,
               aes(x = x, ymin = conf.low * 100, ymax = conf.high * 100, fill = species),
               alpha = 0.25, colour = NA) +
   
-  # fitted line (probability x 100 = percent)
+  # fitted line (probability x 100 = percent) --> prediction
   geom_line(data = pred_vpd_df,
             aes(x = x, y = predicted * 100, colour = species),
             linewidth = 1.1) +
   
-  # solid points: pooled percentage per park
+  # solid points: pooled percentage per park --> overall % of total counts
   geom_point(data = park_species_signs,
              aes(x = VPD, y = pooled_percent, fill = species),
              shape = 21, colour = "grey20", size = 2.8) +
@@ -1099,7 +1129,7 @@ p_vpd_pred <- ggplot() +
   scale_fill_manual(values = prediction_colours) +
   y_percent + 
   labs(x = "Vapour pressure deficit (kPa)",
-       y = "Amphibians with visible chytrid signs (%)") +
+       y = "Individuals with visible chytrid signs (%)") +
   theme(legend.position = "none")
 
 # 11.3.3 Create visitation plot
@@ -1153,7 +1183,7 @@ pred_track_smooth <- ggeffects::predict_response(
   condition = prediction_values[c("VPD", "visit_rate_1000_per_yr", "pop_density")],
   ci_level = 0.95)
 
-# Shared slopes: population density
+# Shared slopes: focal-species density
 pred_dens_smooth <- ggeffects::predict_response(
   M8_vpd_visit_species,
   terms = c("pop_density [1:17.8 by = 0.2]", "species"),
@@ -1197,7 +1227,7 @@ all_predictions <- bind_rows(final_vpd, final_visit, final_track, final_dens) %>
 panel_names <- c(p1 = "Vapour pressure deficit (kPa)",
                  p2 = "Visitation (per 1,000 visitors/yr)",
                  p3 = "Track density (km/km²)",
-                 p4 = "Population density (individuals per 100 m)")
+                 p4 = "Focal-species density (individuals per 100 m)")
 
 panel_letters <- data.frame(panel  = c("p1", "p2", "p3", "p4"),
                             letter = c("A", "B", "C", "D"))
@@ -1227,7 +1257,7 @@ p_combined_pred_final <- ggplot(all_predictions,
   scale_x_continuous(breaks = scales::breaks_pretty(n = 4),
                      expand = expansion(mult = c(0.03, 0.03))) +
   y_percent +
-  labs(x = NULL, y = "Predicted amphibians with visible chytrid signs (%)") +
+  labs(x = NULL, y = "Predicted visible chytrid signs (%)") +
   guides(colour = guide_legend(nrow = 1, direction = "horizontal")) +
   figure_theme +
   theme(strip.placement = "outside")
@@ -1290,20 +1320,20 @@ ggsave("output/figures/p_slopes.png", plot = p_slopes,
 ## ------------------------------------------------------------
 
 # 12.1 Analytical decisions
-# Response: recorded Amphibians with visible chytrid signs, not confirmed infection.
+# Response: recorded individuals with visible chytrid signs, not confirmed infection.
 # Species investigated separately during exploration.
 # Formal species comparisons use the joint interaction model.
 # Main questions: species, VPD and visitation.
 
-# Track density and Population density are adjustment covariates:
+# Track density and focal-species density are adjustment covariates:
 # ~Track density represents a different access-related measure to annual visitation.
-# ~Population density describes local abundance and can estimate associations conditional on density.
+# ~Focal-species density describes local abundance and can estimate associations conditional on density.
 # ~These adjustments do not remove all possible confounding.
 
 # 12.2 Main limitations
 # Observational associations do not establish causation.
 # Park-level predictors have 15 different park-level values.
-# Amphibians with visible signs of chytrid are not diagnostic confirmation of infection.
+# Individuals with visible chytrid signs are not diagnostic confirmation of infection.
 # Some residual curvature remains across species focused density.
 # Prediction interpretations depend on the support of covariates.
 # Findings are applied across both sampled settings and predictor ranges.
@@ -1327,191 +1357,106 @@ ggsave("output/figures/p_slopes.png", plot = p_slopes,
 
 
 ```
-<style>
-
-.frog-gallery { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
-.frog-gallery figure { margin: 0; flex: 1 1 220px; max-width: 300px; }
-.frog-gallery img { width: 100%; aspect-ratio: 1/1; object-fit: cover; object-position: 60% 40%; }
-.frog-gallery figcaption { margin-top: 8px; font-size: 0.9em; }
-.frog-gallery h3 { margin: 0 0 6px; font-size: 1.1em; }
-
-.square-crop {
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  border-radius: 6px;
-}
-
-.frog-gallery .square-crop img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 0;
-}
-
-/* Stack the images on narrow screens */
-@media (max-width: 650px) {
-  .frog-gallery {
-    grid-template-columns: 1fr;
-  }}
-
-.methods-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1.2rem 0 1.8rem;
-  font-size: 0.92em;
-  line-height: 1.5;
-}
-
-.methods-table caption {
-  caption-side: top;
-  text-align: left;
-  color: #333;
-  padding-bottom: 0.7rem;
-}
-
-.methods-table th {
-  background-color: #edf3ef;
-  color: #20382b;
-  text-align: left;
-  border-bottom: 2px solid #789482;
-}
-
-.methods-table th,
-.methods-table td {
-  padding: 0.75rem;
-  vertical-align: top;
-}
-
-.methods-table td {
-  border-bottom: 1px solid #dce3de;
-}
-
-.methods-table tbody tr:nth-child(even) {
-  background-color: #f7f9f7;
-}
-
-.ala-map {
-  width: 100%;
-  margin: 1.5rem 0 0.6rem;
-  border: 1px solid #dce3de;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.ala-map iframe {
-  display: block;
-  width: 100%;
-  height: 650px;
-  border: 0;
-}
-
-.map-note {
-  font-size: 0.9em;
-  line-height: 1.5;
-  color: #444;
-}
-
-@media (max-width: 650px) {
-  .ala-map iframe {
-    height: 450px;
-  }
-}
-
-
-
-
-</style>
 
 ***
-
 
 ## Introduction
 
 ### Summary
 
-- <b>Drier parks, fewer signs</b>. In both native frogs (common mistfrog and waterfall frog), visible chytrid signs became less likely as air dryness (vapour pressure deficit, VPD) increased. Predicted signs fell from 55% to 10% in mistfrogs and from 53% to 2% in waterfall frogs across the 15 parks.
-- <b>Busier parks, more signs</b>. Visible chytrid Signs became more likely with annual visitation (9% to 74% in mistfrogs, 3% to 65% in waterfall frogs). Only two parks exceeded about 13,000 visitors a year, so the upper end is least certain.
-- <b>Cane toads (introduced)</b> showed no clear pattern</b> for either factor, so they are not a useful indicator of risk to native frogs.
-- <b>What to do first</b>: target surveillance at lower-VPD parks (mistfrogs first), audit and strengthen biosecurity at higher-visitation parks, and confirm with qPCR before larger interventions.
-- <b>Caveat</b>: these are associations in visible chytrid signs from one summer (2023/24), not laboratory-confirmed infection.
+<b>Drier parks, ⬇fewer igns</b>. In both native frogs (common mistfrog and waterfall frog), visible chytrid signs became less likely as air dryness (vapour pressure deficit, VPD) increased. Predicted signs fell from 55% to 10% in mistfrogs and from 53% to 2% in waterfall frogs across the 15 parks.
+
+<b>Busier parks, ⬆more signs</b>. Visible chytrid Signs became more likely with annual visitation (9% to 74% in mistfrogs, 3% to 65% in waterfall frogs). Only two parks exceeded about 13,000 visitors a year, so the upper end is least certain.
+
+<b>Cane toads (introduced) showed no clear pattern</b> for either factor, so they are not a useful indicator of risk to native frogs.
+
+<b>Priority action</b>: target surveillance at lower-VPD parks (mistfrogs first), audit and strengthen biosecurity at higher-visitation parks, and confirm with qPCR before larger interventions.
+
+<b>Caveat</b>: these are associations in visible chytrid signs from one summer (2023/24), not laboratory-confirmed infection.
 
 ### About this study
-Using Queensland Parks and Wildlife Service (QPWS) survey data from 15 Wet Tropics national parks, this study asks whether visible signs of chytrid infection in three amphibians (Figure 1) differs among species, and how this changes with park dryness (VPD) and annual visitation. This data analysis answers this question and others, to point where biosecurity, conservation and surveillance should begin - not proven fixes.
+Using Queensland Parks and Wildlife Service (QPWS) survey data from 15 Wet Tropics national parks, this study asks whether visible chytrid signs in three amphibians (Figure 1) differ among species, and how this changes with park dryness (VPD) and annual visitation. This data analysis answers this question and others, to point to where biosecurity, conservation and surveillance should begin - not proven fixes.
 
-### Figure 1: Study species
+### Study species
 <div class="frog-gallery">
 <figure>
-<img src="Images/Common-mist-frog_Stephen-Mahoney-via-FrogID_1x1.jpg" alt="Common mistfrog (Litoria rheocola)">
+<img src="images/Common-mist-frog_Stephen-Mahoney-via-FrogID_1x1.jpg" alt="Common mistfrog (Litoria rheocola)">
 <figcaption>
-<h3><a href="https://wildnet.science-data.qld.gov.au/taxon-detail?taxon_id=598" target="_blank"><b>Common mistfrog<br>(<i>Litoria rheocola</i>)</b></a></h3>
-<b>IUCN status:</b> stable<br>
-Suffered severe chytrid declines from the late 1980s and is now largely absent above 400 m, but persists at lower elevations.<br>
+<a href="https://wildnet.science-data.qld.gov.au/taxon-detail?taxon_id=598" target="_blank"><h3><b>Common mistfrog<br>(<i>Litoria rheocola</i>)</b></h3></a>
+<br>Severe chytrid-related declines from the late 1980s, now largely absent above 400 m, but persists at lower elevations.<br>
 Photo © Stephen Mahony via <a href="https://www.frogid.net.au/frogs/mosleyia-rheocola/" target="_blank">FrogID</a>.
 </figcaption>
 </figure>
 <figure>
-<img src="Images/Waterfall-Frog_David-White-via-AOLA_1x1.jpg" alt="Waterfall frog (Litoria nannotis)">
+<img src="images/Waterfall-Frog_David-White-via-AOLA_1x1.jpg" alt="Waterfall frog (Litoria nannotis)">
 <figcaption>
-<h3><a href="https://wildnet.science-data.qld.gov.au/taxon-detail?taxon_id=603" target="_blank"><b>Waterfall frog<br>(<i>Litoria nannotis</i>)</b></a></h3>
-<b>IUCN status:</b> stable<br>
-Largely absent from sites above 400 m since the 1990s, while persisting at lower elevations.<br>
+<a href="https://wildnet.science-data.qld.gov.au/taxon-detail?taxon_id=603" target="_blank"><h3><b>Waterfall frog<br>(<i>Litoria nannotis</i>)</b></h3></a>
+<br>Largely absent above 400 m since the 1990s, while adapting at lower elevations.<br>
 Photo © David White via the <a href="https://biocache.ala.org.au/occurrences/fda69cf6-1a44-43c4-982b-c29724ef5c41" target="_blank">Atlas of Living Australia</a>.
 </figcaption>
 </figure>
 <figure>
-<img src="Images/Cane-toad_Jodi-Rowley-via-FrogID_1x1.jpg" alt="Cane toad (Rhinella marina)">
+<img src="images/Cane-toad_Jodi-Rowley-via-FrogID_1x1.jpg" alt="Cane toad (Rhinella marina)">
 <figcaption>
-<h3><a href="https://www.dcceew.gov.au/environment/invasive-species/feral-animals-australia/cane-toads" target="_blank"><b>Cane toad<br>(<i>Rhinella marina</i>)</b></a></h3>
-Introduced species, included as a comparison with the native frogs.<br>
+<a href="https://www.dcceew.gov.au/environment/invasive-species/feral-animals-australia/cane-toads" target="_blank"><h3><b>Cane toad<br>(<i>Rhinella marina</i>)</b></h3></a>
+<br>Introduced species, included as a comparison with the native frogs.<br>
 Photo © Jodi Rowley via <a href="https://www.frogid.net.au/frogs/rhinella-marina/" target="_blank">FrogID</a>.
 </figcaption>
 </figure>
 </div>
+<br>
+<b>Figure 1.</b> The three amphibians sampled in this study. The two native frogs have declined due to chytrid in upland Wet Tropics rainforest; the introduced cane toad is included for comparison.
+
+
 ***
 
 ## Why chytrid still matters
 
 ### Unprecedented scale
-Chytridiomycosis, caused by the amphibian chytrid fungus, Batrachochytrium dendrobatidis (Bd), has contributed to the declines in at least 501 amphibian species worldwide, including 90 (18%) confirmed or presumed extinctions. Although declines peaked in the 1990s, only 12% of impacted species show recovery, while 39% remain in decline (Scheele et al., 2019; Scheele et al., 2019; Goodyear et al. 2026; Skerratt et al., 2007; Hollanders et al. 2022; IUCN 2023).
+
+Declines in at least 501 amphibian species worldwide, including 90 (18%) confirmed or presumed extinctions, are attributed to chytridiomycosis disease - caused by the amphibian chytrid fungus, <i>Batrachochytrium dendrobatidis</i>, (Bd). Although declines peaked in the 1980s, only 12% of impacted species show recovery, while 39% remain in decline (Scheele et al., 2019; Goodyear et al., 2026).
 
 ### Regional relevance
-In Australia, Bd has contributed to the decline or extinction of 43 of 238 amphibian species (Scheele et al. 2016). For Queensland’s Wet Tropics, mass amphibian mortalities occurred during 1990-1995, with severe declines affecting eight stream-dwelling frog species: the Green-eyed treefrog (<i>Litoria genimaculata</i>); Armoured mistfrog (<i>Litoria lorica</i>); Waterfall frog (<i>Litoria nannotis</i>); Mountain mistfrog (<i>Litoria nyakalensis</i>), Common mistfrog (<i>Litoria rheocola</i>), Australian lace-lid (<i>Litoria dayi</i>), Sharp-snouted dayfrog (<i>Taudactylus acutirostris</i>) and Northern tinker frog (<i>Taudactylus rheophilus</i>) (SOURCE).
+In Australia, chytrid has contributed to the decline or extinction of 43 of 238 amphibian species, with six species still in decline, eight stable and 11 recovering (Scheele et al., 2017). For Queensland’s Wet Tropics, mass amphibian mortalities occurred during 1990-1995, with severe declines affecting seven stream-dwelling frog species, including the extinction of the Sharp-snouted dayfrog (<i>Taudactylus acutirostris</i>). After Australia's earliest chytrid related declines were documented in 1979, investigations of 1993 Wet Tropics frog mortalities were later identified as chytridiomycosis - leading research worldwide (Woodhams & Alford, 2005; Skerratt et al., 2007). 
 
-Investigations of sick and dead montane rainforest frogs helped first identify chytridiomycosis and any vertebrate chytrid parasitism globally - a colossal conservation concern (Berger et al., 1998; Brannelly et al., 2020; Woodhams & Alford, 2005). These local losses connect an international pandemic directly to management of rainforest streams and their amphibian communities today.
+The acute nationwide impact saw chytrid fungus being listed as a key threatening processes under the Commonwealth Environment Protection and Biodiversity Conservation Act 1999, with a new threat abatement plan set to be published this year after community  consultation (DCCEEW 2026). These local biodiversity losses connect this international pandemic directly to rainforest management and their amphibian communities today. 
 
-### Why impacts vary
-Bd spreads over large geographic areas, partly enabled by the free-living, waterborne infectious stage driving transmission through stream environments  (Sapsford et al. 2013), while temperature and moisture influence conditions for both pathogen and host. Wet Tropics Bd isolates grew optimally at 15°C-25°C, slowed at 26°C-28°C, then perished at 30°C (Sapsford et al. 2013). 
+### Climate dependent
+Chytrid spreads over large geographic areas, partly enabled by the free-living, waterborne infectious stage driving transmission through stream environments  (Sapsford et al., 2013), while temperature and moisture influence conditions for both pathogen and host. Wet Tropics chytrid isolates grew optimally at 15°C-25°C, slowed at 26°C-28°C, then perished at 30°C (Roznik & Alford 2015; Roznik et al.,2015b; Daskin et al.,2011). 
 
-Field research on Wet Tropics common mist frogs (<i>Litoria rheocola</i>) found that higher elevation (>400m) populations suffered the most severe Bd driven declines, while across elevations higher prevalences occurred during colder, winter months while summer months levels near zero - as warmer temperatures cleared infections: water connectivity at higher elevations further increased Bd prevalence (Sapsford et al 2013). 
+Field research on Wet Tropics common mist frogs (<i>Litoria rheocola</i>) found that higher elevation (>400m) populations suffered the most severe chytrid driven declines, while across elevations higher prevalences occurred during colder, winter months. In summer months, levels near zero - as warmer temperatures cleared infections (Woodhams & Alford, 2005): water connectivity at higher elevations further increased chytrid prevalence (Roznik & Alford, 2015). 
 
-Broader multi-species modelling indicates prevalence and intensity peaks at intermediate temperatures for other species, rather than increasing alongside temperature (Grear et al., 2025). Yet, research shows recovered rainforest-frog populations can coexist with endemic Bd despite continued infections (Hollanders 2022). Environmental conditions can constrain disease impacts such as microhabitats with high connectivity to environmental or climate refugia, while increased reproductive investment (compensatory recruitment) can offset losses (Scheele et al. 2016; Bell et al., 2020; McKnight et al., 2017; Brannelly et al. 2020).
+Broader multi-species modelling indicates prevalence and intensity peaks at intermediate temperatures for other species, rather than increasing alongside temperature (Grear et al., 2025). Yet, research shows recovered rainforest-frog populations can coexist with endemic chytrid despite continued infections (McKnight et al., 2017; Scheele et al.,2017). Environmental conditions can constrain disease impacts such as microhabitats with high connectivity to environmental or climate refugia, while increased reproductive investment (compensatory recruitment) can offset losses (Mangan et al., 2025; Scheele et al., 2017).
+
+Note: This study focuses on observations of wild amphibians with visible signs of <i>Bd</i>, not laboratory-confirmed infections: as per Australian Government practice, <i>Bd</i> will be referred to as 'chytrid fungus' with infection observations defined as 'visible chytrid signs'.
 
 ***
 
 ## Research questions
+
 Informed by a literature review and initial data exploration, these are the research questions this statistical analysis explores:
 
 #### Questions
-- <b>Q1</b>: Does the probability of showing visible signs of Bd differ among the three sampled species under comparable modelled conditions?
-- <b>Q2</b>: Does the association between VPD and the probability of showing visible signs of Bd differ among species?
-- <b>Q3</b>:Does the association between annual park visitation and the probability of showing visible signs of Bd differ among species?
+- <b>Q1</b>: Does the probability of showing visible chytrid signs <i>differ among the three sampled species</i> under comparable modelled conditions?
+- <b>Q2</b>: Does the association between <i>VPD</i> and the probability of showing visible chytrid signs differ among species?
+- <b>Q3</b>: Does the association between <i>annual park visitation</i> and the probability of showing visible chytrid signs differ among species?
 
 #### Hypotheses
-- <b>H1</b>: The adjusted probability differs between at least two species at the specified predictor values.
-- <b>H2</b>: The adjusted VPD slope differs between at least two species.
-- <b>H3</b>: The adjusted visitation slope differs between at least two species.
+- <b>H1</b>: The adjusted probability differs between <i>at least two species</i> at the specified predictor values.
+- <b>H2</b>: The adjusted <i>VPD</i> slope differs between at least two species.
+- <b>H3</b>: The adjusted <i>visitation</i> slope differs between at least two species.
 
 #### Null hypotheses
-- <b>H₀1</b>: The adjusted probability is equal among all three species at the specified predictor values.
-- <b>H₀2</b>:The adjusted VPD slope is equal among all three species.
-- <b>H₀3</b>: The adjusted visitation slope is equal among all three species.
+- <b>H₀1</b>: The adjusted probability is <i>equal among all three species</i> at the specified predictor values.
+- <b>H₀2</b>: The adjusted <i>VPD</i> slope is equal among all three species.
+- <b>H₀3</b>: The adjusted <i>visitation</i> slope is equal among all three species.
 
 ***
 
 ## Methods
 
 ### Data and design
-QPWS supplied two data sources: overarching park-level data for 15 Wet Tropics national parks and amphibian surveys from summer 2023/24. Five creeks were sampled per park, and three focal species were sampled in each creek: the common mistfrog (<i>Litoria rheocola</i>), waterfall frog (<i>L. nannotis</i>) and introduced cane toad (Rhinella marina). The two files were merged by park code in R then checked for completeness and valid counts. The response variable for this study is the number of individuals observed with or without visible signs of chytrid, not laboratory-confirmed infection. 
+QPWS supplied two data sources: overarching park-level data for 15 Wet Tropics national parks and amphibian surveys from summer 2023/24. Five creeks were sampled per park, and three focal species were sampled in each creek: the common mistfrog (<i>Litoria rheocola</i>), waterfall frog (<i>L. nannotis</i>) and introduced cane toad (<i>Rhinella marina</i>). The two files were merged by park code in R then checked for completeness and valid counts. The <b>response variable</b> for this study is the number of individuals observed with or without visible chytrid signs, not laboratory-confirmed infection. 
 
 ### Data structure
 - 15 de-identified <b>national parks</b> (NPs)
@@ -1519,57 +1464,90 @@ QPWS supplied two data sources: overarching park-level data for 15 Wet Tropics n
 - 3 species sampled per creek: 225 <b>observations</b>.
 - 9-45 examined <b>individuals</b> per species, per creek.
 
+***
+### Raw data exploration
+
+```{r fig-box-species, echo=FALSE, out.width="100%", fig.cap="Figure 2. Observed visible chytrid signs per creek, by species (raw data). Each point is one creek sample, boxes show medians and quartiles, and diamonds show means. Mistfrogs tend to show more signs than the other two species, with wide creek-to-creek spread.", fig.alt="Box plot of the percentage of frogs with visible chytrid signs per creek for common mistfrog, waterfall frog and cane toad."}
+print(p_box_species_signs)
+```
+
+***
+## Pairs plots trends
+Click the name to expand and explore trends >>
+
+<details open>
+<summary><b>Common mistfrog</b> versus other predictors</b></summary>
+
+```{r pairs-rheocola, echo=FALSE, fig.width=8, fig.height=8, fig.cap="Figure 3A. Exploratory pairs plots of visible chytrid signs in native common mistfrogs and associations with multiple park and creek variables. Smoothed lines show rough trends and guided variable selection; they are not model results."}
+
+with(rheocola_data,
+  pairs(infection_percent ~ VPD + visit_rate_1000_per_yr + track_density +
+          pop_density + plant_spp_richness,
+        upper.panel = panel.smooth))
+```
+
+</details>
+
+<details>
+<summary><b>Waterfall frog</b> versus other predictors</summary>
+
+```{r pairs-nannotis, echo=FALSE, fig.width=8, fig.height=8, fig.cap="Figure 3B. Exploratory pairs plots of visible chytrid signs in native waterfall frogs and associations with multiple park and creek variables. Smoothed lines show rough trends and guided variable selection; they are not model results."}
+
+with(nannotis_data,
+  pairs(infection_percent ~ VPD + visit_rate_1000_per_yr + track_density +
+          pop_density + plant_spp_richness,
+        upper.panel = panel.smooth))
+```
+
+</details>
+
+<details>
+<summary><b>Cane toad</b> versus other predictors</summary>
+
+```{r pairs-toad, echo=FALSE, fig.width=9, fig.height=9, fig.cap="Figure 3C. Exploratory pairs plots of visible chytrid signs in the introduced cane toad and associations with multiple park and creek variables. Smoothed lines show rough trends and guided variable selection; they are not model results."}
+with(toad_data,
+  pairs(infection_percent ~ VPD + visit_rate_1000_per_yr + track_density +
+          pop_density + plant_spp_richness + frog_spp_richness,
+        upper.panel = panel.smooth))
+```
+
+</details>
+
+***
+
 ### Predictors
-Early data exploration included species summaries, species-specific pair plots to evaluate trends, simple boxplots and other graphic representations of VPD, visitation, tracks, density and plant/amphibian richness, plus calculating Park-level VPD and visitation correlation: r = 0.247. Combined with a literature review, this informed predictor selection. 
+Early data exploration included species summaries, species-specific pair plots to evaluate trends, simple boxplots and other graphic representations of VPD, visitation, tracks, focal-species density and plant/amphibian richness, plus calculating park-level VPD and visitation correlation: r = 0.247. Combined with a literature review, this informed predictor selection. 
 
-Park-level mean annual vapour pressure deficit (VPD, kPa) represents atmospheric drying, linking to research on environmental hindrance (Roznik et al. 2015). Annual visitation (thousand annual visitors per park) captures potential anthropogenic-spread (Ribas et al., 2026). Track density within a 500 m radius (km/km²) and population density (species individuals per 100 m of stream) were also included as adjustment covariates.
-
-### Model
-Linear models were logically evaluated using Dwyer's Decision Tree (2026) to find that with the least dispersion and best fit  - progressing through: 
-- intercept-only binomial GLM (no predictors, no structure)
-- with fixed predictors
-- with structure (park and creeks) in a binomial family
-- beta-binomial without structure
-- beta-binomial GLMM with park & creek random intercepts
-
-Binomial models were strongly overdispersed, with or without structure, which led to using a beta-binomial mixed model (glmmTMB, logit link) with random intercepts for park and creek for best inference. Fixed effects were species, VPD, visitation, track density and population density. VPD×species and visitation×species terms let slopes differ among species. Four structures were compared with AIC and likelihood-ratio tests, and the model with both interactions was best supported (AIC 1008.4 against 1041.2 for shared slopes).
-
-### Checks and inference
-Convergence and the Hessian were checked, and DHARMa residuals (1,000 simulations) tested dispersion, uniformity and patterns by species. Species slopes were estimated with emmeans and compared with Tukey adjustment. Predictions are percentages with 95% confidence intervals for a typical creek (random effects set to zero). The other predictors were held at their means:
-
-- VPD mean: 1.57
-- visit_rate_1000_per_yr mean: 6.71
-- track_density mean: 6.89
-- pop_density mean: 6.14
+Park-level mean annual vapour pressure deficit (VPD, kPa) represents atmospheric drying, linking to research on environmental hindrance (Roznik et al.,2015b). Annual visitation (thousand annual visitors per park) captures potential anthropogenic-spread (Garner et al., 2016). Track density within a 500 m radius (km/km²) and focal-species density (individuals per 100 m of stream) were also included as adjustment covariates.
 
 ```{r Study variables, echo=FALSE}
 study_variables <- tibble::tribble(
   ~Variable, ~Code, ~Role, ~`Definition and units`,
  
-  "Individuals showing signs",
-  "n_infected",
-  "Response variable",
-  "Number examined with visible signs attributed to chytrid",
+  "**Visible chytrid signs**",
+  "**n_infected**",
+  "**Response variable**",
+  "**Sampled frogs with visible chytrid signs**",
 
   "Individuals examined",
   "n_frogs_sampled",
   "Binomial denominator",
-  "Total examined for signs",
+  "Total examined for visible signs",
 
   "Species",
   "species",
   "Categorical predictor",
   "Waterfall frog, common mistfrog or cane toad",
 
-  "Atmospheric drying demand",
-  "VPD",
-  "Continuous predictor",
-  "Mean annual vapour pressure deficit; kPa; higher values indicate drier air",
+  "**Atmospheric drying demand**",
+  "**VPD**",
+  "**Continuous predictor**",
+  "**Mean annual vapour pressure deficit; kPa; higher values indicate drier air**",
 
-  "Annual visitation",
-  "visit_rate_1000_per_yr",
-  "Continuous predictor",
-  "Average annual visitor total; thousands/year",
+  "**Annual visitation**",
+  "**visit_rate_1000_per_yr**",
+  "**Continuous predictor**",
+  "**Average annual visitor total; thousands/year**",
 
   "Walking-track density",
   "track_density",
@@ -1593,14 +1571,231 @@ study_variables <- tibble::tribble(
 
 knitr::kable(study_variables, format = "html",
              table.attr = 'class="methods-table"',
-             caption = "Table 2. Study variables.",
+             caption = "<b>Table 1</b>. Variables used in the analysis, with their definitions, units and the level at which each was measured (sample, creek or park).",
              align = "llll", row.names = FALSE)
 
 ```
 
+### Model
+Generalised mixed models were logically evaluated using Dwyer's Decision Tree (2026) to find that with the least dispersion and best fit  - progressing through: 
 
-### Model evaluation
-Click on a model name to expand and view the DHARMa analysis:
+- intercept-only binomial GLM (no predictors, no structure)
+- with fixed predictors
+- with structure (park and creeks) in a binomial family
+- beta-binomial without structure
+- beta-binomial GLMM with park & creek random intercepts
+
+Binomial models were strongly overdispersed, with or without structure, which led to using a beta-binomial mixed model (glmmTMB, logit link) with random intercepts for park and creek for best inference. Fixed effects were species, VPD, visitation, track density and focal-species density. VPD×species and visitation×species terms let slopes differ among species. Eight structures were compared with AIC and likelihood-ratio tests, and the model with both interactions was best supported (AIC 1008.4 against 1041.2 for shared slopes) (See Appendix Figure A1; Tables A1 to A6).
+
+### Checks and inference
+Convergence and the Hessian were checked, and DHARMa residuals (1,000 simulations) tested dispersion, uniformity and patterns by species. Species slopes were estimated with emmeans and compared with Tukey adjustment. Predictions are percentages with 95% confidence intervals for a typical creek (random effects set to zero). The other predictors were held at their means (Appendix Figure A1; Tables A1 to A6).
+
+***
+
+## Results and ecological interpretation
+
+### Q1: Species differences
+##### <b>Outcome:</b> supported as visible signs differed among species. 
+
+Across 75 creeks per species, observed visible chytrid signs were recorded in (Figure 2): 
+
+- 37.6% of common mistfrogs (548 of 1,458) 
+- 20.2% of waterfall frogs (268 of 1,324) and
+- 17.1% of cane toads (326 of 1,909)
+
+When other factors were held at their mean, the model mirrored this order: 
+
+- 30% of common mistfrogs (95% CI 22–40), 
+- 16% of waterfall frogs (95% CI 10–24) 
+- 9% cane toads (95% CI 5–14)
+
+Mistfrogs had 2.3 times the odds of showing visible chytrid signs compared with waterfall frogs (p = 0.006) and 4.6 times the odds compared to cane toads (p < 0.001). Waterfall frogs and cane toads could not be separated (odds ratio 2.0, p = 0.14). Because the species respond differently to VPD and visitation, this order applies to average conditions only.
+***
+```{r fig-pred, echo=FALSE, fig.width=11, fig.height=8, out.width="100%", dpi=200, fig.retina=1, fig.cap="Figure 4: Predicted probability of visible chytrid signs against (A) vapour pressure deficit (VPD) and (B) annual visitation, by species. Lines are model predictions for a typical creek and bands are 95% confidence intervals. Faint points are creek samples and outlined points are park totals. Native frogs show fewer signs in drier parks and more in busier parks; cane toads show no clear trend.", fig.alt="Predicted probability of visible chytrid signs against (A) vapour pressure deficit (VPD) and (B) annual visitation, by species."}
+print(p_pred_combined)
+```
+
+
+### Q2: Dryness (VPD)
+##### <b>Outcome:</b> supported as VPD differed among species (χ² = 25.7, 2 df, p < 0.001). 
+
+In both native frogs, the probability of visible chytrid signs fell as VPD rose, with negative slope estimates of -1.27 per kPa (95% CI -2.13 to -0.40) for the mistfrog and -2.18 (-3.26 to -1.11) for the waterfall frog. Across the observed 0.74–2.61 kPa, predicted visible chytrid signs fell from 55% to 10% in mistfrogs and from 53% to 2% in waterfall frogs (Figure 4A and 4B). Cane toads showed no clear trend (+0.53, -0.28 to 1.33; predicted 6% to 14%). Associations for the two native frogs could not be distinguished (p = 0.23), but each differed from cane toads (p < 0.001).
+
+### Q3: Visitation
+##### <b>Outcome:</b> supported as the visitation trend also differed among species (χ² = 25.1, 2 df, p < 0.001). 
+
+Per each 1,000 more visitors a year, log-odds of visible chytrid signs rose by 0.23 (0.13 to 0.34) in mistfrogs and 0.28 (0.17 to 0.39) in waterfall frogs, but not in cane toads (−0.02, −0.12 to 0.09). With 0.6–14.9 thousand visitors a year, predicted visible chytrid signs increased from 9% to 74% in mistfrogs and from 3% to 65% in waterfall frogs, while cane toads maintained 8–10% (Figure 4B). Only two parks had over 13 thousand visitors a year, so curve peaks are the least certain.
+
+
+```{r fig-p_slopes, echo=FALSE, fig.width=11, fig.height=8, out.width="100%", dpi=200, fig.retina=1,  fig.cap="Figure 5: Estimated change in log-odds of visible chytrid signs per 1 kPa of VPD and per 1,000 annual visitors, by species, with 95% confidence intervals. Intervals that cross zero show no clear association; negative values mean fewer signs and positive values more.", fig.alt="..."}
+print(p_slopes)
+```
+
+***
+
+### Other predictors
+Higher focal-species density was positively associated with more visible chytrid signs (0.12 log-odds, 0.04 to 0.20). Track density was uncertain (0.09, -0.002 to 0.18).
+
+```{r fig-p_combined_pred_final, echo=FALSE, fig.width=11, fig.height=8, out.width="100%", dpi=200, fig.retina=1, fig.cap="Figure 6: Predicted probability of visible chytrid signs against (A) VPD, (B) visitation, (C) track density and (D) focal-species density, by species. Lines are model predictions and bands are 95% confidence intervals; other predictors are held at their means."}
+print(p_combined_pred_final)
+```
+
+***
+
+### Interpretation
+Lower infection risk in mistfrog habitats has been linked to warmer, drier conditions after cyclone canopy loss, which aligns with this negative association of VPD with infection (Roznik et al.,2015b). However, this is not evidence of infection mechanisms in these parks. The visitation results also align with human-driven hypotheses, but this is beyond this study. Adult cane toads are rarely infected by chytrid, fitting their flat patterns (Brannelly et al., 2018). Equally, higher prevalence of visible chytrid signs may not mean higher mortality risk as infected mistfrogs can survive (Roznik et al., 2015b).
+
+### Boundary
+These patterns describe observed visible chytrid signs from 15 parks over summer 2023/2024, therefore do not confirm infection or population decline. Species differences are conditional to the stated average conditions.
+
+
+***
+
+## Limitations 
+
+### Accurate evidence
+Using visible signs of infection as a response measure cannot accurately estimate true infection, fungal load or attributable mortality. Laboratory qPCR testing is required for accurate diagnostics to strengthen study inference, support more robust conclusions and increase the validity of management recommendations (Boyle et al., 2004; Skerratt et al., 2008). 
+
+### Bias
+QPWS provided no background on animal ethics, observation protocols or capture, survey and diagnostic methods. Consequently, observed interspecific differences in visible chytrid signs may reflect capture or detection bias rather than actual disease prevalence, potentially misrepresenting more conspicuous species and underrepresenting cryptic species. 
+
+Cane toads are also an introduced species, so incomparable to the two native frogs as an infection host. Adult toads are rarely infected, as resistance rises with age and size (Brannelly et al., 2018). Without long-term mortality or population data, it is impossible to distinguish severe infection impacts or asymptomatic reservoir carriers (Garner, 2018; Burns et al., 2021). Site selection methodology was also unknown, further risking bias or being unrepresentative. 
+
+### Reduced variable pool
+Spatial variation was similarly obscured by anonymised park predictors and unnamed creeks, which omitted critical site-level variables including elevation, habitat, canopy density, temperature and rainfall (Roznik et al., 2015b; Stevenson et al., 2014). This lack of spatial resolution limits ecological inference, hinders comparison with established microclimate studies, while introducing potential confounding variables and sampling inconsistencies. 
+
+Across the 15 unnamed national parks, the 225 repeated creek and species observations were not independent climate or visitation replicates, with VPD and visitation data comprising 15 park-level averages each, so creel-scale contaminations can’t be identified. Additionally, deriving VPD averages from entire national parks - each containing diverse ecosystems and microclimates - erases the fine-scale granularity required to identify frog refugia or aquatic connectivity (Sapsford et al., 2013), critical for targeted conservation interventions. Park-scale climate models also miss important fine-scale variation (Sopniewski et al., 2022).
+
+### Temporal snapshot
+Finally, summer typically represents the season with lowest chytrid infections: research on Wet Tropics common mistfrogs highlight prevalence peaks during cooler winter months, so percentages here shouldn't be read as annual averages (Roznik & Alford, 2015b; Woodhams & Alford, 2005). Restricted to one summer, the dataset cannot capture seasonal dynamics, population trends or post-chytrid recovery (Roznik & Alford, 2015). 
+
+Mean park-wide annual visitation values similarly obscure immense spatial and temporal variation. Detail on peak visitation periods, specific area access and visitor restrictions would facilitate more targeted investigations into anthropogenic spread - to ultimately inform better practical biosecurity solutions. All results are also associations with observational data of visible chytrid signs - not confirmed diagnosis.
+
+***
+
+## Management: precautions, prioritise, protect
+
+Chytridiomycosis management can capitalise on two levers: reducing chytrid in the environment or on hosts, and strengthening the capacity of populations to buffer its effects (Berger et al., 2024; Scheele et al., 2019). With chytrid endemic, the aim is coexistence rather than eradication, as recovered upland rainforest frog populations demonstrate (Scheele et al., 2017).
+
+These results indicate where management should begin. Both native frogs showed fewer visible chytrid signs in parks with higher VPD and more signs in parks with higher visitation, so attention is best directed to lower-VPD, higher-visitation locations. Mistfrogs should be prioritised first, given their higher baseline probability of visible chytrid signs. Because the data here centres on associations of signs from one single summer, the actions below are recommendations, not proven interventions.
+
+### Immediate actions 
+Strengthen biosecurity at higher-visitation parks, starting with an audit of staff, contractor and visitor hygiene to identify gaps. This study cannot show that visitors spread chytrid, but the consistent visitation association across both native frogs means that an audit is a proactive step forwards while better evidence is gathered. 
+
+The aim should be to limit spread to protect uninfected creeks, reducing infection pressures on habitats rather than eradicate chytrid from parks where it is already established (Skerratt et al., 2010). Surveillance of lower-VPD parks is also paramount to risk reduction, starting with mistfrogs.
+
+### Strengthen the evidence
+Each limitation above has a direct remedy: qPCR swabs can confirm infection; monthly sampling, especially during winter prevalence peaks, captures seasonal dynamics (Woodhams & Alford 2005). Sampling several creeks per park may show infection variation at fine-scales, a first step to uncovering refugia (Sasso et al., 2024). 
+
+Incorporating site-level temperature and humidity data can enable testing if park-scale VPD reflects conditions frogs need to survive. Further investigation into visitation patterns (routes, creek and track use, geographic concentrations, seasonality and access points) can uncover where and when impacts occur. Such extensive research may take years: biosecurity strategies can tackle spread in the meantime.
+
+This analysis does not support a visitor threshold, canopy clearance or cane toad removal. It does support clear direction for initial efforts: surveillance where native frogs showed the most visible chytrid signs, biosecurity where visitation is highest, and better data before committing to large interventions.
+
+```{r Management-recommendations, echo=FALSE}
+model_variables <- tibble::tribble(
+  ~Priority, ~Action, ~Evidence, ~"Who and when",
+
+  "Immediate",
+  "Target surveillance at lower-VPD parks, mistfrogs first",
+  "Visible chytrid signs fell as VPD rose for both native frogs (Q2, Figure 4A); mistfrogs had the highest baseline (Q1)",
+  "QPWS rangers and team; monthly surveys ASAP, then review annually.",
+
+  "Immediate",
+  "Audit and tighten biosecurity at higher-visitation parks",
+  "Visible chytrid signs rose with visitation for both frogs (Q3, Figure 4B)",
+  "QPWS operations; before next summer",
+
+  "Mid term",
+  "Confirm infections with qPCR, sample in winter, survey multiple creeks per park",
+  "Visible chytrid signs are not confirmed infection, also summer only sampling (Limitations)",
+  "Monitoring team with research partners; next survey",
+
+  "Mid term",
+  "Add loggers and visitor-route data",
+  "VPD and visitation are park averages, from 15 total values (Limitations)",
+  "Research partners with rangers; within a year",
+
+  "Long term",
+  "Trial artificial thermal shelters, refuge protection and probiotics",
+  "Not tested yet",
+  "Research partners; multi-year",)
+
+knitr::kable(
+  model_variables,
+  format = "html",
+  table.attr = 'class="methods-table"',
+  caption = "<b>Table 2</b>. Management recommendations for Wet Tropics National Parks. Each row gives the action (what), the responsible group (who), supporting evidence from this analysis (why) and the suggested timing (when).",
+  align = c("l","l","l","l"),
+  row.names = FALSE
+)
+```
+***
+
+### References
+
+**AI use statement.** Consensus was used for academic paper research; Perplexity for research, brainstorming and troubleshooting.
+
+Australian Government Department of Climate Change, Energy, the Environment and Water. (2026). *Draft threat abatement plan for infection of amphibians with chytrid fungus resulting in chytridiomycosis*. <https://consult.dcceew.gov.au/draft-threat-abatement-plan-for-infection-of-amphibians-with-chytrid-fungus>
+
+Bell, S. C., Heard, G. W., Berger, L., & Skerratt, L. F. (2020). Connectivity over a disease risk gradient enables recovery of rainforest frogs. *Ecological Applications, 30*(7), Article e02152. <https://doi.org/10.1002/eap.2152>
+
+Berger, L., Skerratt, L. F., Kosch, T. A., Brannelly, L. A., Webb, R. J., & Waddle, A. W. (2024). Advances in managing chytridiomycosis for Australian frogs: *Gradarius firmus victoria*. *Annual Review of Animal Biosciences, 12*, 113–133. <https://doi.org/10.1146/annurev-animal-021122-100823>
+
+Boyle, D. G., Boyle, D. B., Olsen, V., Morgan, J. A. T., & Hyatt, A. D. (2004). Rapid quantitative detection of chytridiomycosis (*Batrachochytrium dendrobatidis*) in amphibian samples using real-time Taqman PCR assay. *Diseases of Aquatic Organisms, 60*, 141–148. <https://doi.org/10.3354/dao060141>
+
+Brannelly, L. A., Martín, G., Llewelyn, J., Skerratt, L. F., & Berger, L. (2018). Age- and size-dependent resistance to chytridiomycosis in the invasive cane toad *Rhinella marina*. *Diseases of Aquatic Organisms, 131*, 107–120. <https://doi.org/10.3354/dao03278>
+
+Burns, T. J., Scheele, B. C., Brannelly, L. A., Clemann, N., Gilbert, D. J., & Driscoll, D. A. (2021). Indirect terrestrial transmission of amphibian chytrid fungus from reservoir to susceptible host species leads to fatal chytridiomycosis. *Animal Conservation, 24*, 602–612. <https://doi.org/10.1111/acv.12665>
+
+Daskin, J. H., Alford, R. A., & Puschendorf, R. (2011). Short-term exposure to warm microhabitats could explain amphibian persistence with *Batrachochytrium dendrobatidis*. *PLOS ONE, 6*(10), Article e26215. <https://doi.org/10.1371/journal.pone.0026215>
+
+Garner, T. W. J. (2018). A possible reservoir of *Batrachochytrium dendrobatidis* in Australia. *Animal Conservation, 21*, 104–105. <https://doi.org/10.1111/acv.12415>
+
+Garner, T. W. J., Schmidt, B. R., Martel, A., Pasmans, F., Muths, E., Cunningham, A. A., Weldon, C., Fisher, M. C., & Bosch, J. (2016). Mitigating amphibian chytridiomycoses in nature. *Philosophical Transactions of the Royal Society B: Biological Sciences, 371*(1709), Article 20160207. <https://doi.org/10.1098/rstb.2016.0207>
+
+Goodyear, L. E. B., Olson, D. H., Ronnenberg, K. L., Bosch, J., & Pincheira-Donoso, D. (2026). Fungal panzootic increasingly threatens temperate amphibian species while impact has stabilised in equatorial regions. *Global Change Biology, 32*(1), Article e70712. <https://doi.org/10.1111/gcb.70712>
+
+Grear, D. A., Adams, M. J., Backlin, A. R., Barichivich, W. J., Brand, A. B., Bucciarelli, G. M., Calhoun, D. L., Chestnut, T., Davenport, J. M., Dietrich, A. E., DiRenzo, G. V., Fisher, R. N., Glorioso, B. M., Grant, E. H. C., Halstead, B. J., Hayes, M. P., Hossack, B. R., Kain, M., Kleeman, P. M., … Winzeler, M. E. (2025). Pan-amphibia distribution of the fungal parasite *Batrachochytrium dendrobatidis* varies with species and temperature. *Ecological Monographs, 95*(1), Article e70001. <https://doi.org/10.1002/ecm.70001>
+
+Mangan, M. J., McCallum, H. I., West, M., Scheele, B. C., Gillespie, G. R., & Grogan, L. F. (2025). Differential recruitment drives pathogen-mediated competition between species in an amphibian chytridiomycosis system. *Ecological Applications, 35*, Article e3085. <https://doi.org/10.1002/eap.3085>
+
+McKnight, D. T., Alford, R. A., Hoskin, C. J., Schwarzkopf, L., Greenspan, S. E., Zenger, K. R., & Bower, D. S. (2017). Fighting an uphill battle: The recovery of frogs in Australia's Wet Tropics. *Ecology, 98*(12), 3221–3223. <https://doi.org/10.1002/ecy.2019>
+
+R Core Team. (2024). *R: A language and environment for statistical computing*. R Foundation for Statistical Computing. <https://www.R-project.org/>
+
+Roznik, E. A., & Alford, R. A. (2015). Seasonal ecology and behavior of an endangered rainforest frog (*Litoria rheocola*) threatened by disease. *PLOS ONE, 10*(5), Article e0127851. <https://doi.org/10.1371/journal.pone.0127851>
+
+Roznik, E. A., Sapsford, S. J., Pike, D. A., Schwarzkopf, L., & Alford, R. A. (2015a). Condition-dependent reproductive effort in frogs infected by a widespread pathogen. *Proceedings of the Royal Society B: Biological Sciences, 282*, Article 20150694. <https://doi.org/10.1098/rspb.2015.0694>
+
+Roznik, E. A., Sapsford, S. J., Pike, D. A., Schwarzkopf, L., & Alford, R. A. (2015b). Natural disturbance reduces disease risk in endangered rainforest frog populations. *Scientific Reports, 5*, Article 13472. <https://doi.org/10.1038/srep13472>
+
+Sapsford, S. J., Alford, R. A., & Schwarzkopf, L. (2013). Elevation, temperature, and aquatic connectivity all influence the infection dynamics of the amphibian chytrid fungus in adult frogs. *PLOS ONE, 8*(12), Article e82425. <https://doi.org/10.1371/journal.pone.0082425>
+
+Sasso, T., McCallum, H. I., Newell, D., & Grogan, L. F. (2024). Extreme climatic events modulate chytrid infection across the landscape. *Biological Conservation, 296*, Article 110702. <https://doi.org/10.1016/j.biocon.2024.110702>
+
+Scheele, B. C., Pasmans, F., Skerratt, L. F., Berger, L., Martel, A., Beukema, W., Acevedo, A. A., Burrowes, P. A., Carvalho, T., Catenazzi, A., De la Riva, I., Fisher, M. C., Flechas, S. V., Foster, C. N., Frías-Álvarez, P., Garner, T. W. J., Gratwicke, B., Guayasamin, J. M., Hirschfeld, M., … Canessa, S. (2019). Amphibian fungal panzootic causes catastrophic and ongoing loss of biodiversity. *Science, 363*(6434), 1459–1463. <https://doi.org/10.1126/science.aav0379>
+
+Scheele, B. C., Skerratt, L. F., Grogan, L. F., Hunter, D. A., Clemann, N., McFadden, M., Newell, D., Hoskin, C. J., Gillespie, G. R., Heard, G. W., Brannelly, L. A., Roberts, A. A., & Berger, L. (2017). After the epidemic: Ongoing declines, stabilizations and recoveries in amphibians afflicted by chytridiomycosis. *Biological Conservation, 206*, 37–46. <https://doi.org/10.1016/j.biocon.2016.12.010>
+
+Skerratt, L. F., Berger, L., Hines, H., McDonald, K., Méndez, D., & Speare, R. (2008). Survey protocol for detecting chytridiomycosis in all Australian frog populations. *Diseases of Aquatic Organisms, 80*, 85–94. <https://doi.org/10.3354/dao01923>
+
+Skerratt, L. F., Berger, L., Speare, R., Cashins, S., McDonald, K. R., Phillott, A. D., Hines, H. B., & Kenyon, N. (2007). Spread of chytridiomycosis has caused the rapid global decline and extinction of frogs. *EcoHealth, 4*, 125–134. <https://doi.org/10.1007/s10393-007-0093-5>
+
+Skerratt, L. F., McDonald, K. R., Hines, H. B., Berger, L., Mendez, D., Phillott, A. D., Cashins, S. D., Murray, K. A., & Speare, R. (2010). Application of the survey protocol for chytridiomycosis to Queensland, Australia. *Diseases of Aquatic Organisms, 92*, 117–129. <https://doi.org/10.3354/dao02272>
+
+Sopniewski, J., Scheele, B. C., & Cardillo, M. (2022). Predicting the distribution of Australian frogs and their overlap with *Batrachochytrium dendrobatidis* under climate change. *Diversity and Distributions, 28*(6), 1255–1268. <https://doi.org/10.1111/ddi.13533>
+
+Stevenson, L. A., Roznik, E. A., Alford, R. A., & Pike, D. A. (2014). Host-specific thermal profiles affect fitness of a widespread pathogen. *Ecology and Evolution, 4*(21), 4053–4064. <https://doi.org/10.1002/ece3.1271>
+
+University of Queensland. (n.d.). *Sampling design and analysis in conservation science: The practicals*. <https://shire.science.uq.edu.au/CONS7008/_book/index.html>
+
+Woodhams, D. C., & Alford, R. A. (2005). Ecology of chytridiomycosis in rainforest stream frog assemblages of tropical Queensland. *Conservation Biology, 19*(5), 1449–1459. <https://doi.org/10.1111/j.1523-1739.2005.004403.x>
+
+***
+
+## Appendix
+
+<b>Figure A1.</b> Residual diagnostics for models M1 to M8. Each panel shows simulated (DHARMa) residuals. The left plot compares them with a uniform distribution (QQ plot) and the right plot shows residuals against model predictions. Points close to the line, with no strong pattern, indicate an adequate fit. The headline for each model gives the dispersion statistic and its p-value (a value near 1 means no over- or underdispersion). Click a model name to open its plots >>
 
 ```{r dispersion-table, echo=FALSE}
 disp <- function(res) {
@@ -1611,262 +1806,184 @@ disp <- function(res) {
 ```
 
 <details open>
-<summary><strong>M1 Intercept-only binomial GLM</strong>: dispersion `r sprintf("%.2f", disp(res_M1_binomial_glm)["dispersion"])`, p `r format.pval(disp(res_M1_binomial_glm)["p"], digits = 2, eps = 0.001)`</summary>
+<summary><b>M1 Intercept-only binomial GLM</b>: dispersion `r sprintf("%.2f", disp(res_M1_binomial_glm)["dispersion"])`, p `r format.pval(disp(res_M1_binomial_glm)["p"], digits = 2, eps = 0.001)`</summary>
 
 ```{r m1-check, echo=FALSE, fig.width=9, fig.height=4.5}
 plot(res_M1_binomial_glm, quantreg = FALSE)
 invisible(DHARMa::testDispersion(res_M1_binomial_glm))
 ```
+
 </details>
-<br>
+
 <details>
-<summary><strong>M2 Binomial GLM with fixed predictors</strong>: dispersion `r sprintf("%.2f", disp(res_M2_binomial_glm_predictors)["dispersion"])`, p `r format.pval(disp(res_M2_binomial_glm_predictors)["p"], digits = 2, eps = 0.001)`</summary>
+<summary><b>M2 Binomial GLM with fixed predictors</b>: dispersion `r sprintf("%.2f", disp(res_M2_binomial_glm_predictors)["dispersion"])`, p `r format.pval(disp(res_M2_binomial_glm_predictors)["p"], digits = 2, eps = 0.001)`</summary>
 
 ```{r m2-check, echo=FALSE, fig.width=9, fig.height=4.5}
 plot(res_M2_binomial_glm_predictors, quantreg = FALSE)
 invisible(DHARMa::testDispersion(res_M2_binomial_glm_predictors))
 ```
+
 </details>
-<br>
+
 <details>
-<summary><strong>M3 Binomial GLM with  structure</strong>: dispersion `r sprintf("%.2f", disp(res_M3_binomial_glmTMB_structure)["dispersion"])`, p `r format.pval(disp(res_M3_binomial_glmTMB_structure)["p"], digits = 2, eps = 0.001)`</summary>
+<summary><b>M3 Binomial GLM with  structure</b>: dispersion `r sprintf("%.2f", disp(res_M3_binomial_glmTMB_structure)["dispersion"])`, p `r format.pval(disp(res_M3_binomial_glmTMB_structure)["p"], digits = 2, eps = 0.001)`</summary>
 
 ```{r m3-check, echo=FALSE, fig.width=9, fig.height=4.5}
 plot(res_M3_binomial_glmTMB_structure, quantreg = FALSE)
 invisible(DHARMa::testDispersion(res_M3_binomial_glmTMB_structure))
 ```
+
 </details>
-<br>
+
 <details>
-<summary><strong>M4 Beta-binomial GLM without structure</strong>: dispersion `r sprintf("%.2f", disp(res_M4_bb_glmTMB)["dispersion"])`, p `r format.pval(disp(res_M4_bb_glmTMB)["p"], digits = 2, eps = 0.001)`</summary>
+<summary><b>M4 Beta-binomial GLM without structure</b>: dispersion `r sprintf("%.2f", disp(res_M4_bb_glmTMB)["dispersion"])`, p `r format.pval(disp(res_M4_bb_glmTMB)["p"], digits = 2, eps = 0.001)`</summary>
 
 ```{r m4-check, echo=FALSE, fig.width=9, fig.height=4.5}
 plot(res_M4_bb_glmTMB, quantreg = FALSE)
 invisible(DHARMa::testDispersion(res_M4_bb_glmTMB))
 ```
+
 </details>
-<br>
+
 <details>
-<summary><strong>M5 Beta-binomial GLMM with random intercepts - selected</strong>: dispersion `r sprintf("%.2f", disp(res_M5_bb_glmTMB_structure)["dispersion"])`, p `r format.pval(disp(M5_bb_glmTMB_structure )["p"], digits = 2, eps = 0.001)`</summary>
+<summary><b>M5 Beta-binomial GLMM with random intercepts</b>: dispersion `r sprintf("%.2f", disp(res_M5_bb_glmTMB_structure)["dispersion"])`, p `r format.pval(disp(M5_bb_glmTMB_structure )["p"], digits = 2, eps = 0.001)`</summary>
 
 ```{r m5-check, echo=FALSE, fig.width=9, fig.height=4.5}
 plot(res_M5_bb_glmTMB_structure, quantreg = FALSE)
 invisible(DHARMa::testDispersion(res_M5_bb_glmTMB_structure))
 ```
+
 </details>
-
-
-***
-
-## Results and ecological interpretation
-
-#### Q1: Species differences
-Across 75 creeks per species, observed visible chytrid signs were recorded in: 
-- 37.6% of common mistfrogs (548 of 1,458) 
-- 20.2% of waterfall frogs (268 of 1,324) and
-- 17.1% of cane toads (326 of 1,909) (Fig. 1)
-
-When other factors were held at their mean, the model mirrored this order: 
-- 30% of common mistfrogs (95% Confidence Intervals 22–40), 
-- 16% of waterfall frogs (10–24) 
-- 9% cane toads(5–14)
-
-Mistfrogs had 2.3 times the odds of showing chytrid signs compared with waterfall frogs (p = 0.006) and 4.6 odds compared to cane toads (p < 0.001). Waterfall frogs and cane toads could not be separated (odds ratio 2.0, p = 0.14). Because the species respond differently to VPD and visitation, this order applies to average conditions only.
-
-```{r table-signs-prob, echo=FALSE, fig.width=8, fig.height=4.5}
-knitr::kable(q1_table, caption = "Table 3. Model-adjusted probability of visible signs by species.")
-knitr::kable(q1_contrasts, caption = "Table 4. Pairwise species comparisons (odds ratios, Tukey-adjusted).")
-
-```
 
 
 <details>
-<summary><strong>Exploratory pairs plots by species</strong></summary>
-```{r pairs-rheocola, echo=FALSE, fig.width=8, fig.height=8, fig.cap="Pairs plot: common mistfrog (Litoria rheocola)."}
-with(rheocola_data,
-  pairs(infection_percent ~ VPD + visit_rate_1000_per_yr + track_density +
-          pop_density + plant_spp_richness,
-        upper.panel = panel.smooth))
+<summary><b>M6 two-way interactions</b>: VPD x species: dispersion `r sprintf("%.2f", disp(res_M6_vpd_species)["dispersion"])`, p `r format.pval(disp(M6_vpd_species)["p"], digits = 2, eps = 0.001)`</summary>
+
+```{r m6-check, echo=FALSE, fig.width=9, fig.height=4.5}
+plot(res_M6_vpd_species, quantreg = FALSE)
+invisible(DHARMa::testDispersion(res_M6_vpd_species))
 ```
 
-```{r pairs-nannotis, echo=FALSE, fig.width=8, fig.height=8, fig.cap="Pairs plot: waterfall frog (Litoria nannotis)."}
-with(nannotis_data,
-  pairs(infection_percent ~ VPD + visit_rate_1000_per_yr + track_density +
-          pop_density + plant_spp_richness,
-        upper.panel = panel.smooth))
-```
-
-```{r pairs-toad, echo=FALSE, fig.width=9, fig.height=9, fig.cap="Pairs plot: cane toad (Rhinella marina)."}
-with(toad_data,
-  pairs(infection_percent ~ VPD + visit_rate_1000_per_yr + track_density +
-          pop_density + plant_spp_richness + frog_spp_richness,
-        upper.panel = panel.smooth))
-```
 </details>
 
+<details>
+<summary><b>M6 two-way interactions</b>: visitation x species `r sprintf("%.2f", disp(res_M7_visit_species)["dispersion"])`, p `r format.pval(disp(M7_visit_species)["p"], digits = 2, eps = 0.001)`</summary>
 
-
-```{r fig-p_box_species_signs, echo=FALSE, out.width="100%", fig.alt="p_box_species_signs - TBC", }
-     fig.cap="**Figure X.** Caption goes here....."
-     fig.alt="Alt caption goes here....."
-
-print(p_box_species_signs)
+```{r m7-check, echo=FALSE, fig.width=9, fig.height=4.5}
+plot(res_M7_visit_species, quantreg = FALSE)
+invisible(DHARMa::testDispersion(res_M7_visit_species))
 ```
 
-<b>Figure X:</b> insert caption here
+</details>
 
-#### Q2: Dryness (VPD)
-The VPD pattern differed among species (χ² = 25.7, 2 df, p < 0.001). In both native frogs, the probability of visible chytrid signs fell as VPD rose, with negative slope estimates of -1.27 per kPa (95% CI -2.13 to -0.40) for the mistfrog and -2.18 (-3.26 to -1.11) for the waterfall frog. Across the observed 0.74–2.61 kPa, predicted signs fell from 55% to 10% in mistfrogs and from 53% to 2% in waterfall frogs (Fig. 2A). Cane toads showed no clear trend (+0.53, -0.28 to 1.33; predicted 6% to 14%). Associations for the two native frogs could not be distinguished (p = 0.23), but each differed from cane toads (p < 0.001).
+<details>
+<summary><b>M8 VPD +visitation + species</b>: dispersion `r sprintf("%.2f", disp(res_M8_vpd_visit_species)["dispersion"])`, p `r format.pval(disp(M8_vpd_visit_species)["p"], digits = 2, eps = 0.001)`</summary>
 
-#### Q3: Visitation
-The visitation trend also differed among species (χ² = 25.1, 2 df, p < 0.001). Per each 1,000 more visitors a year, log-odds of visible chytrid signs rose by 0.23 (0.13 to 0.34) in mistfrogs and 0.28 (0.17 to 0.39) in waterfall frogs, but not in cane toads (−0.02, −0.12 to 0.09). With 0.6–14.9 thousand visitors a year, predicted visible signs of chytrid increased from 9% to 74% in mistfrogs and from 3% to 65% in waterfall frogs, while cane toads maintained 8–10% (Fig. 2B). Only two parks had over 13 thousand visitors a year, so curve peaks are the least certain.
-
-```{r fig-pred, echo=FALSE, fig.width=11, fig.height=8, out.width="100%", dpi=200, fig.retina=1, fig.alt="..."}
-print(p_pred_combined)
+```{r m8-check, echo=FALSE, fig.width=9, fig.height=4.5}
+plot(res_M8_vpd_visit_species, quantreg = FALSE)
+invisible(DHARMa::testDispersion(res_M8_vpd_visit_species))
 ```
 
-<b>Figure X:</b> insert caption here
-
-#### Other predictors
-Higher population density of the focal species was positively associated with more signs of chytrid (0.12 log-odds, 0.04 to 0.20). Track density as uncertain (0.09, -0.002 to 0.18).
-Interpretation
-Lower infection risk in mistfrog habitats has been linked to warmer, drier conditions after cyclone canopy loss, which aligns with this negative association of VPD with infection (Roznik et al., 2015 ). However, this is not evidence of infection mechanisms in these parks. The visitation results also align with human-driven hypotheses, but this is beyond this study. Adult cane toads are rarely infected by chytrid, fitting their flat patterns (Brannelly et al. 2018). Equally, higher prevalence of visible infection signs may not mean higher mortality risk as infected mistfrogs can survive (Sapsford et al., 2015).
-
-```{r fig-park_species_signs, echo=FALSE, out.width="100%", fig.alt="park_species_signs - TBC"}
-print(park_species_signs)
-```
-
-<b>Figure X:</b> insert caption here
-
-```{r fig-p_combined_pred_final, echo=FALSE, fig.width=11, fig.height=8, out.width="100%", dpi=200, fig.retina=1, fig.alt="..."}
-print(p_combined_pred_final)
-```
-
-<b>Figure X:</b> insert caption here
-
-```{r fig-p_slopes, echo=FALSE, fig.width=11, fig.height=8, out.width="100%", dpi=200, fig.retina=1, fig.alt="..."}
-print(p_slopes)
-```
-
-<b>Figure X:</b> insert caption here
-
-#### Boundary
-These patterns describe observed visible chytrid signs from 15 parks over summer 2023/2024, therefore do not confirm infection or population decline. Species differences are conditional to the stated average conditions.
+</details>
 
 ***
+```{r a1-table-species-summary, echo=FALSE}
+a1 <- as.data.frame(species_summary)[, -1]
+colnames(a1) <- c("Species", "Samples", "Frogs examined", "With signs", "Pooled %", "Median %")
+a1[, 5:6] <- round(a1[, 5:6], 1)
+knitr::kable(a1, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A1</b>. Observed visible chytrid signs by species in Wet Tropics national parks, summer 2023/24 sampling. Pooled % is the total number of amphibians with  signs divided by the total number examined; median % is the median across species-creek samples.")
+
+```             
+***            
+             
+``` {r a2-parks, echo=FALSE}
+a2 <- as.data.frame(park_summary)
+colnames(a2) <- c("Park", "Frogs examined", "With signs", "Pooled %")
+a2[, 4] <- round(a2[, 4], 1)
+knitr::kable(a2, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A2</b>: Observed visible chytrid signs by national park, combining all three species and all creeks. The number examined is the denominator for each pooled percentage.")
 
 
-## Limitations 
-
-### Accurate evidence
-Using visible signs of infection as a response measure cannot accurately estimate true infection, fungal load or attributable mortality. Laboratory qPCR testing is required for accurate diagnostics to strengthen study inference, support more robust conclusions and increase the validity of management recommendations (Boyle et al., 2004; Wildlife Health Australia, 2025). 
-
-### Bias
-QPWS provided no background on animal ethics, swabbing protocols or capture, survey and diagnostic methods. Consequently, observed interspecific differences in chytrid signs may reflect capture or detection bias rather than actual disease prevalence, potentially misrepresenting more conspicuous species and underrepresenting cryptic species. 
-
-Cane toads are also an introduced species, so incomparable to the two native frogs as an infection host. Without long-term mortality or population data, it is impossible to distinguish severe infection impacts or asymptomatic reservoir carriers. Site selection methodology was also unknown, further risking bias or being unrepresentative. 
-
-### Reduced variable pool
-Spatial variation was similarly obscured by anonymised park predictors and unnamed creeks, which omitted critical site-level variables including elevation, habitat, canopy density, temperature and rainfall. This lack of spatial resolution limits ecological inference, hinders comparison with established microclimate studies, while introducing potential confounding variables and sampling inconsistencies. 
-
-Across the 15 unnamed national parks, the 225 repeated creek and species observations were not independent climate or visitation replicates, with VPD and visitation data comprising 15 park-level averages each, so site level contamination can’t be identified. Additionally, deriving VPD averages from entire national parks - each containing diverse ecosystems and microclimates - erases the fine-scale granularity required to identify frog refugia or aquatic connectivity (Sapsford et al. 2013), critical for targeted conservation interventions. 
-
-### Temporal snapshot
-Finally, summer typically represents the season with lowest Bd infections: research on Wet Tropics common mistfrogs highlight prevalence peaks during cooler winter months, so percentages here shouldn't be read as annual averages (Sapsford et al. 2013). Restricted to one summer, the dataset cannot capture seasonal dynamics, population trends or post-chytrid recovery. 
-
-Mean park-wide annual visitation values similarly obscure immense spatial and temporal variation. Detail on peak visitation periods, specific area access and visitor restrictions would facilitate more targeted investigations into anthropogenic spread - to ultimately inform better practical biosecurity solutions. All results are also associations with observational data of visible chytrid signs - not confirmed diagnosis.
-
-***
-
-## Management: precaution, prioritise, protect
-
-Chytridiomycosis management has two levers: - reducing Bd in the environment or on hosts, and strengthening the capacity of populations to buffer its effects (Scheele et al., 2019). With Bd endemic, the aim is coexistence rather than eradication, as recovered upland rainforest populations demonstrate (Hollanders et al., 2022).
-
-These results indicate where management should begin. Both native frogs showed fewer visible signs in parks with higher VPD and more signs in parks with higher visitation, so attention is best directed to lower-VPD, higher-visitation locations. Mistfrogs should be prioritised first, given their higher baseline probability of chytrid infection signs. Because the data here centres on associations of visible infection signs from one single summer, the actions below are recommendations, not proven interventions.
-
-### Immediate actions 
-Strengthen biosecurity at higher-visitation parks, starting with an audit of staff, contractor and visitor hygiene to identify gaps. This study cannot show that visitors spread Bd, but the consistent visitation association across both native frogs means that an audit is a proactive step forwards while better evidence is gathered. 
-
-The aim should be to limit spread to uninfected creeks, to avoid adding infection pressure, not to keep Bd out of parks where it is already established. Direct surveillance to lower-VPD parks is also paramount, starting with mistfrogs.
-
-### Strengthen the evidence
-Each limitation above has a direct remedy: qPCR swabs can confirm infection; monthly sampling, especially during winter prevalence peaks, captures seasonal dynamics (Sapsford et al., 2013). Sampling several creeks per park may show infection variation at fine-scales, a first step to uncovering refugia (Sasso et al., 2024). 
-
-Incorporating site-level temperature and humidity data can enable testing if park-scale VPD reflects conditions frogs need to survive. Further investigation into visitation patterns (routes, creek and track use, geographic concentrations, seasonality and access points) can uncover where and when impacts occur. Such extensive research may take years: biosecurity strategies can tackle spread in the meantime.
-
-### Recommendations: what, who, why, when
-```{r Management-recommendations, echo=FALSE}
-model_variables <- tibble::tribble(
-  ~Priority, ~Action, ~Evidence, ~"Who and when",
-
-  "Immediate",
-  "Target surveillance at lower-VPD parks, mistfrogs first",
-  "Signs fell as VPD rose for both native frogs (Q2, Fig. 2A); mistfrogs had the highest baseline (Q1)",
-  "QPWS rangers and tea; monthly surveys ASAP, then review annually.",
-
-  "Immediate",
-  "Audit and tighten biosecurity at higher-visitation parks",
-  "Chytrid signs rose increased visitation for both frogs (Q3, Fig. 2B)",
-  "QPWS operations; before next summer",
-
-  "Mid term",
-  "Confirm infections with qPCR, sample in winter, survey multiple creeks per park",
-  "Visible signs are not confirmed infection, also summer only sampling (Limitations)",
-  "Monitoring team with research partners; next survey",
-
-  "Mid term",
-  "Add loggers and visitor-route data",
-  "VPD and visitation are park averages, from 15 total values (Limitations)",
-  "Research partners with rangers; within a year",
-
-  "Long term",
-  "Trial manmade thermal shelters, refuge protection and probiotics",
-  "Not tested yet",
-  "Research partners; multi-year",)
-
-knitr::kable(
-  model_variables,
-  format = "html",
-  table.attr = 'class="methods-table"',
-  caption = "Table X. Management recommendations: what, who, why, when.",
-  align = c("l", "l", "l"),
-  row.names = FALSE
-)
 ```
 
-This analysis does not support a visitor threshold, canopy clearance or cane toad removal. It does support clear direction for initial efforts: surveillance where native frogs showed the most signs, biosecurity where visitation is highest, and better data before committing to large interventions.
-
-
+***
+```{r a3-ladder, echo=FALSE}
+res_M6_vpd_species  <- DHARMa::simulateResiduals(M6_vpd_species,  n = 1000, seed = 123)
+res_M7_visit_species <- DHARMa::simulateResiduals(M7_visit_species, n = 1000, seed = 123)
+aic_all <- AIC(M1_binomial_glm, M2_binomial_glm_predictors, M3_binomial_glmTMB_structure,
+               M4_bb_glmTMB, M5_bb_glmTMB_structure, M6_vpd_species, M7_visit_species,
+               M8_vpd_visit_species)
+a3 <- data.frame(
+  Model = c("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"),
+  Description = c("Binomial GLM, intercept only", "Binomial GLM, fixed predictors",
+                  "Binomial GLMM, park + creek", "Beta-binomial, no structure",
+                  "Beta-binomial GLMM, park + creek", "M5 + VPD x species",
+                  "M5 + visitation x species", "M5 + both interactions (final)"),
+  df = aic_all$df,
+  AIC = round(aic_all$AIC, 1),
+  dAIC = round(aic_all$AIC - min(aic_all$AIC), 1),
+  Dispersion = round(c(
+    DHARMa::testDispersion(res_M1_binomial_glm, plot = FALSE)$statistic,
+    DHARMa::testDispersion(res_M2_binomial_glm_predictors, plot = FALSE)$statistic,
+    DHARMa::testDispersion(res_M3_binomial_glmTMB_structure, plot = FALSE)$statistic,
+    DHARMa::testDispersion(res_M4_bb_glmTMB, plot = FALSE)$statistic,
+    DHARMa::testDispersion(res_M5_bb_glmTMB_structure, plot = FALSE)$statistic,
+    DHARMa::testDispersion(res_M6_vpd_species, plot = FALSE)$statistic,
+    DHARMa::testDispersion(res_M7_visit_species, plot = FALSE)$statistic,
+    DHARMa::testDispersion(res_M8_vpd_visit_species, plot = FALSE)$statistic), 2))
+knitr::kable(a3, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A3.</b> </i> Model evaluation for associations with visible chytrid signs in three Wet Tropics amphibians: degrees of freedom, AIC, change in AIC from the best-supported model (dAIC), and DHARMa dispersion (1 = no over- or underdispersion detected). M8 was the final selected model.")
+```
 
 ***
+```{r a4-lrt, echo=FALSE}
+lrt1 <- anova(M5_bb_glmTMB_structure, M6_vpd_species)
+lrt2 <- anova(M5_bb_glmTMB_structure, M7_visit_species)
+lrt3 <- anova(M7_visit_species, M8_vpd_visit_species)
+lrt4 <- anova(M6_vpd_species, M8_vpd_visit_species)
+a4 <- data.frame(
+  Test = c("VPD x species, alone (M5 vs M6)", "Visitation x species, alone (M5 vs M7)",
+           "VPD x species, given visitation (M7 vs M8)", "Visitation x species, given VPD (M6 vs M8)"),
+  `Chi-squared` = round(c(lrt1$Chisq[2], lrt2$Chisq[2], lrt3$Chisq[2], lrt4$Chisq[2]), 2),
+  df = c(lrt1$`Chi Df`[2], lrt2$`Chi Df`[2], lrt3$`Chi Df`[2], lrt4$`Chi Df`[2]),
+  p = format.pval(c(lrt1$`Pr(>Chisq)`[2], lrt2$`Pr(>Chisq)`[2], lrt3$`Pr(>Chisq)`[2], lrt4$`Pr(>Chisq)`[2]), digits = 2, eps = 0.001),
+  check.names = FALSE)
+knitr::kable(a4, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A4</b>. Likelihood-ratio tests for species-specific slope estimates for VPD × species and visitation × species, tested alone and after adjusting for the other interaction.")
+```
+***
+```{r a5-slopes, echo=FALSE}
+a5 <- as.data.frame(slopes_all)
+a5$Species <- unname(c("Litoria rheocola" = "Common mistfrog", "Litoria nannotis" = "Waterfall frog",
+                       "Rhinella marina" = "Cane toad")[as.character(a5$species)])
+a5_out <- data.frame(
+  Predictor = a5$predictor, Species = a5$Species,
+  `Slope, log-odds (95% CI)` = paste0(round(a5$slope, 2), " (", round(a5$lower, 2), " to ", round(a5$upper, 2), ")"),
+  `Odds ratio (95% CI)` = paste0(round(exp(a5$slope), 2), " (", round(exp(a5$lower), 2), " to ", round(exp(a5$upper), 2), ")"),
+  check.names = FALSE)
+knitr::kable(a5_out, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A5a</b>. Species-specific slopes from the final model (M8), on the log-odds scale with odds ratios, under 95% confidence intervals.")
 
-
-
-\[
-\text{Proportion with visible signs}
-=
-\frac{\text{Number with visible signs}}{\text{Number examined}}
-\]
-
-
-Analysis used counts of amphibians with and without visible signs, alongside total number examined of amphibians observed per sample site.
-
-
-
-
+a5b <- rbind(
+  cbind(Predictor = "VPD per 1 kPa", as.data.frame(summary(vpd_slope_contrasts, infer = c(TRUE, TRUE)))),
+  cbind(Predictor = "Visitation per 1,000 visitors/yr", as.data.frame(summary(visit_slope_contrasts, infer = c(TRUE, TRUE)))))
+a5b_out <- data.frame(
+  Predictor = a5b$Predictor, Comparison = a5b$contrast,
+  `Difference in slope (95% CI)` = paste0(round(a5b$estimate, 2), " (", round(a5b$asymp.LCL, 2), " to ", round(a5b$asymp.UCL, 2), ")"),
+  `Adjusted p` = format.pval(a5b$p.value, digits = 2, eps = 0.001),
+  check.names = FALSE)
+knitr::kable(a5b_out, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A5b</b>. Species-specific slopes from the final model (M8), on the log-odds scale as odds ratios with 95% confidence intervals.")
+```
+***
+```{r a6-held, echo=FALSE}
+knitr::kable(prediction_table, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A6</b>. Covariate values held at constant at their means when generating the prediction figures.")
+```
 
 ***
-
-### References
-A list of 10-15 references go here
-
-***
-
-
-## Appendix
-
-### Model assessment
-
-[insert R code here]
-
-### Acknowledgements
+```{r a7-held, echo=FALSE}
+knitr::kable(prediction_table, format = "html", table.attr = 'class="methods-table"', row.names = FALSE,
+             caption = "<b>Table A7</b>. Covariate values held constant in the prediction figures.")
+```
